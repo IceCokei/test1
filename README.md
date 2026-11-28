@@ -1,38 +1,46 @@
-# 方块下落
+# falling blocks
 
-一款原生 Tk 桌面下落方块游戏：10×20 棋盘、七种四格方块、下一块预览、分数与消行统计。深绿背景、暖色方块和排版均独立设计，无外部素材。
+A native Tk desktop falling-block game: a 10x20 board, seven tetrominoes, next-piece
+preview, score and line counter. The dark green palette, warm block colours and layout
+are original; no external assets.
 
-使用 Python 标准库 `tkinter`，无第三方依赖，无 HTML。需要带 Tk 支持的 Python 3.12+ 和图形桌面会话；本机验证环境为 Python 3.12.12、Tk 9.0、macOS Aqua。
+It uses only the Python standard library `tkinter`. No third-party packages, no HTML.
+It needs Python 3.12+ with Tk support and a graphical desktop session. Verified on
+Python 3.12.12, Tk 9.0, macOS Aqua.
 
-在项目目录启动：
+Start it from the project directory:
 
 ```sh
 python3 main.py
 ```
 
-`python3` 应通过 PATH 指向带 Tk 支持的 Python；可先执行 `python3 -m tkinter` 检查安装是否能打开原生窗口。
+`python3` must point at a build with Tk support. Check first with `python3 -m tkinter`;
+it should open a native window.
 
-## 按键
+## keys
 
-点击游戏窗口后使用键盘：
+Click the game window, then use the keyboard.
 
-| 按键 | 操作 |
+| key | action |
 | --- | --- |
-| ← / → | 左移 / 右移一格 |
-| ↑ | 顺时针旋转 |
-| ↓ | 软降一格，到底时等待下一次重力锁定 |
-| Space | 硬降到底并立即锁定 |
-| P（大小写均可） | 暂停 / 继续 |
-| R（大小写均可） | 重新开始，清空棋盘、分数和消行数 |
-| Q（小写 q） / Esc | 退出；也可关闭窗口 |
+| Left / Right | move one column |
+| Up | rotate clockwise |
+| Down | soft drop one row; waits for the next gravity lock at the bottom |
+| Space | hard drop and lock immediately |
+| P | pause / resume |
+| R | restart: clears the board, score and line count |
+| Q or Esc | quit; closing the window also works |
 
-暂停与游戏结束时，移动、旋转和下落输入不改变棋盘。游戏结束后按 R 重开。
+While paused or after game over, move, rotate and drop input leaves the board unchanged.
+Press R after game over to start again.
 
-## 规则与计分
+## rules and scoring
 
-方块每 500 毫秒自动下降一格。锁定后消除满行、累加分数并生成预览方块；新方块在出生位置碰撞时，显示 Game Over。方块独立随机抽取，可以连续出现同一种。
+A piece falls one row every 500 ms. On lock, full lines clear, score is added and the
+next piece becomes current. If a new piece collides at its spawn position, the game shows
+Game Over. Pieces are drawn independently, so the same piece can repeat.
 
-| 一次消除行数 | 增加分数 |
+| lines cleared at once | score added |
 | --- | ---: |
 | 0 | 0 |
 | 1 | 100 |
@@ -40,19 +48,27 @@ python3 main.py
 | 3 | 500 |
 | 4 | 800 |
 
-软降和硬降不额外计分；重力速度固定，无等级加速、音效或存档。
+Soft and hard drops add no score. Gravity is fixed: no levels, sound or saved games.
 
-旋转采用显式四状态表，不做 wall kick（踢墙修正），被边界或已锁定方块挡住即拒绝。
+Rotation uses an explicit four-state table with no wall kick. A rotation blocked by the
+wall or a locked piece is rejected.
 
-## 验证
+The best score is stored in `~/.tetris-best.json` and survives a restart. A lower score
+never overwrites a higher one.
 
-在可开窗的桌面会话中执行：
+## verification
+
+Run in a desktop session that can open windows:
 
 ```sh
 python3 -m unittest discover -s tests -v
 python3 -m py_compile main.py tetris/*.py tests/*.py
 ```
 
-共 23 条测试：15 条纯逻辑测试和 8 条真实 Tk 按键冒烟测试，不跳过 GUI。GUI 测试共用一个窗口，自动关闭；测试期间会取得测试窗口焦点。
+The suite has 31 tests: logic tests, high-score tests, and real Tk key smoke tests with
+no skips. The GUI tests share one window, which is closed automatically; they take window
+focus while running.
 
-`tetris/game.py` 仅依赖 `random`，负责全部规则；`tetris/app.py` 负责原生 Tk 绘制、按键分派与定时调度，`main.py` 为启动入口。
+`tetris/game.py` depends only on `random` and holds every rule. `tetris/app.py` does native
+Tk drawing, key dispatch and timing. `tetris/highscore.py` reads and writes the best score.
+`main.py` is the entry point.
