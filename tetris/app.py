@@ -3,6 +3,7 @@
 import tkinter as tk
 
 from tetris.game import BOARD_H, BOARD_W, GAME_OVER, PAUSED, RUNNING, SHAPE_COLORS, Game
+from tetris.highscore import load_best, save_best
 
 CELL = 28
 INTERVAL_MS = 500
@@ -23,6 +24,8 @@ class TetrisApp:
         self.game = game if game is not None else Game()
         self._after_id = None
         self._closed = False
+        self.best = load_best()
+        self._best_saved = False
         root.title("方块下落")
         root.configure(bg=BACKGROUND)
         root.resizable(False, False)
@@ -48,12 +51,16 @@ class TetrisApp:
         panel.pack_propagate(False)
         self.score_text = tk.StringVar(root)
         self.lines_text = tk.StringVar(root)
+        self.best_text = tk.StringVar(root)
         self.status_text = tk.StringVar(root)
         self._label(panel, "本局分数", MUTED, 11, pady=(20, 4))
         tk.Label(panel, textvariable=self.score_text, bg=PANEL, fg=ACCENT,
                  font=("Helvetica", 32, "bold")).pack(anchor="w", padx=18)
         tk.Label(panel, textvariable=self.lines_text, bg=PANEL, fg=TEXT,
-                 font=("Helvetica", 12)).pack(anchor="w", padx=18, pady=(4, 18))
+                 font=("Helvetica", 12)).pack(anchor="w", padx=18, pady=(4, 8))
+        self._label(panel, "最高分", MUTED, 11)
+        tk.Label(panel, textvariable=self.best_text, bg=PANEL, fg=ACCENT,
+                 font=("Helvetica", 20, "bold")).pack(anchor="w", padx=18, pady=(0, 18))
         self._label(panel, "下一块", MUTED, 11)
         self.preview = tk.Canvas(panel, width=4 * CELL, height=3 * CELL,
                                  bg=PANEL, highlightthickness=0, borderwidth=0)
@@ -95,6 +102,10 @@ class TetrisApp:
                 self._draw_cell(self.canvas, x, y, color)
         self.score_text.set(f"{self.game.score:05d}")
         self.lines_text.set(f"已消除  {self.game.lines}  行")
+        if self.game.state == GAME_OVER and not self._best_saved:
+            self._best_saved = True
+            self.best = save_best(self.game.score)
+        self.best_text.set(f"{self.best:05d}")
         self.status_text.set(STATUS_LABELS[self.game.state])
         self.preview.delete("all")
         for x, y in self.game.cells(self.game.next_piece, 0, (0, 0)):
@@ -129,6 +140,7 @@ class TetrisApp:
         elif keysym in ("p", "P"):
             self.game.toggle_pause()
         elif keysym in ("r", "R"):
+            self._best_saved = False
             self.game.reset()
         self.refresh()
 
