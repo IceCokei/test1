@@ -2,7 +2,7 @@ import tkinter as tk
 import unittest
 
 from tetris.app import CELL, INTERVAL_MS, KEYS, TetrisApp
-from tetris.game import BOARD_H, BOARD_W, PAUSED, RUNNING, Game
+from tetris.game import BOARD_H, BOARD_W, GAME_OVER, PAUSED, RUNNING, Game
 
 
 class GuiSmokeTests(unittest.TestCase):
@@ -111,6 +111,33 @@ class GuiSmokeTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertTrue(self.root.bind(f"<{key}>"))
 
+
+
+    def test_second_game_over_also_persists(self):
+        """RND-003：按 R 重开后的第二局也要存最高分。"""
+        import os
+        import tempfile
+        import tetris.app as app_mod
+        import tetris.highscore as hs
+
+        path = os.path.join(tempfile.mkdtemp(), "best.json")
+        orig_save = app_mod.save_best
+        app_mod.save_best = lambda score: hs.save_best(score, path)
+        try:
+            self.game.score = 100
+            self.game.state = GAME_OVER
+            self.app.refresh()
+            self.assertEqual(hs.load_best(path), 100)
+
+            self.press("r")
+            self.assertEqual(self.game.score, 0)
+
+            self.game.score = 500
+            self.game.state = GAME_OVER
+            self.app.refresh()
+            self.assertEqual(hs.load_best(path), 500)
+        finally:
+            app_mod.save_best = orig_save
 
 if __name__ == "__main__":
     unittest.main()
